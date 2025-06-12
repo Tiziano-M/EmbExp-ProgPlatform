@@ -77,5 +77,15 @@
   #define EXPMEM_TRAIN_DEFAULT_VALUE 0
 #endif
 
+#ifdef __PROGPLAT_CACHE_EXP__
+  #define NUM_CACHE_EXP __PROGPLAT_CACHE_EXP__
+#else
+  #define NUM_CACHE_EXP 0
+#endif
+
+#ifdef __COUNT_CPU_CYCLES__
+  #define COUNT_CPU_CYCLES
+#endif
+
 #endif // CONFIG_H
 
