@@ -65,6 +65,11 @@ void run_cache_experiment() {
   v = *((uint64_t *)(0x80000000));
 
 #ifdef RUN_2EXPS
+
+#ifdef STAT_EVAL
+  reset_count_valid_cache_lines();
+#endif
+
   // run 2 cache experiments
   diff += cache_run_mult_compare(1, cache1, NUM_MUL_RUNS);
   //  print_cache_valid(cache1);
@@ -72,6 +77,8 @@ void run_cache_experiment() {
   //  print_cache_valid(cache2);
   //debug_set(cache1[0], 0);
   //debug_set(cache2[0], 0);
+
+  //print_cache_lines_occurrences();
 
 #ifdef RUN_CACHE_MULTIW
   #define CACHE_EQ_FUN compare_cache_bounds
@@ -99,7 +106,23 @@ void run_cache_experiment() {
     else
       printf("RESULT: UNEQUAL\n");
   } else {
-    printf("INCONCLUSIVE: %d\n", diff);
+#ifdef STAT_EVAL
+      switch (eval_result()) {
+        case 1:
+          printf("RESULT: UNEQUAL\n");
+          break;
+        case 0:
+          printf("INCONCLUSIVE: %d\n", diff);
+          break;
+        case -1:
+          printf("RESULT: EQUAL\n");
+          break;
+        default:
+          while (1);
+      }
+#else
+      printf("INCONCLUSIVE: %d\n", diff);
+#endif
   }
 #elif defined RUN_1EXPS
   diff += cache_run_mult_compare(1, cache, NUM_MUL_RUNS);

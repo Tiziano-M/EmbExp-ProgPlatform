@@ -1,6 +1,6 @@
 #include "config.h"
 
-#ifdef RUN_CACHE
+#if defined(STAT_EVAL) && defined(RUN_CACHE)
 
 #include "lib/printf.h"
 #include "mmu.h"
@@ -8,7 +8,7 @@
 
 #include "experiment/exp_cache_runner.h"
 
-
+// max number of cache lines counted
 #define NUM_CACHE_LINES 20
 
 typedef struct counter_cache_line_ {
@@ -18,13 +18,7 @@ typedef struct counter_cache_line_ {
   _Bool scamv_run2;
 } counter_cache_line;
 
-#ifdef RUN_2EXPS
 static counter_cache_line counts[NUM_CACHE_LINES];
-#elif defined RUN_1EXPS
-static counter_cache_line counts[NUM_CACHE_LINES];
-#else
-  #error "no experiment type selected"
-#endif
 
 void reset_count_valid_cache_lines() {
   for (uint64_t i=0; i<NUM_CACHE_LINES; i++) {
@@ -95,27 +89,28 @@ void print_cache_lines_occurrences() {
 }
 
 int eval_result() {
-  _Bool condition1 = 0;
-  _Bool condition2 = 0;
-  _Bool condition3 = 0;
+  _Bool is_scamv_run1_counterexample = 0;
+  _Bool is_scamv_run2_counterexample = 0;
+  _Bool is_inconclusive = 0;
   uint64_t tot_count_cl = 0;
   uint64_t tot_count_shared_cl = 0;
+  uint64_t counterexample_threshold = (NUM_MUL_RUNS+1)*70/100;
 
   for (uint64_t n=0; n<NUM_CACHE_LINES; n++) {
     if (counts[n].count > 0) {
       if (counts[n].scamv_run1 && !counts[n].scamv_run2) {
-        if (counts[n].count > ((NUM_MUL_RUNS+1)*70/100))
-          condition1 = 1;
+        if (counts[n].count > counterexample_threshold)
+          is_scamv_run1_counterexample = 1;
         else {
-          condition3 = 1;
+          is_inconclusive = 1;
         }
         continue;
       }
       if (!counts[n].scamv_run1 && counts[n].scamv_run2) {
-        if (counts[n].count > ((NUM_MUL_RUNS+1)*70/100))
-          condition2 = 1;
+        if (counts[n].count > counterexample_threshold)
+          is_scamv_run2_counterexample = 1;
         else {
-          condition3 = 1;
+          is_inconclusive = 1;
         }
         continue;
       }
@@ -126,18 +121,21 @@ int eval_result() {
     }
   }
 
-  print_cache_lines_occurrences();
-  if (condition1 || condition2) {
-    return 1;  // counterexample
+  if (is_scamv_run1_counterexample || is_scamv_run2_counterexample) {
+    return 1; // counterexample
   }
   else {
-    if (condition3)
-      return 0;
+    if (is_inconclusive)
+      return 0; // inconclusive
+    if (tot_count_cl == 0) {
+      printf("Fatal error: total count of cache lines is 0\n");
+      while (1);
+    }
     if (((tot_count_shared_cl * 100)/tot_count_cl) < 80)
-      return 0;  // inconclusive
+      return 0; // inconclusive
     else
       return -1; // valid
   }
 }
 
-#endif // RUN_CACHE
+#endif // STAT_EVAL && RUN_CACHE
