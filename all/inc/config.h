@@ -48,6 +48,9 @@
   #define RUN_CACHE_MULTIW_SUBSET_PAGE_BOUNDARY
 #elif defined __PROGPLAT_PARAMS__TIME
   #define RUN_TIME
+#elif defined __PROGPLAT_PARAMS__CYCLES
+  #define RUN_CYCLES
+  #define CYCLES_NUM_ROUNDS 100000
 #elif defined __PROGPLAT_PARAMS__NOTHING
 #else
   #error "no experiment parameters selected"
@@ -83,10 +86,6 @@
 
 #ifdef __PROGPLAT_CACHE_EXP__
   #define NUM_CACHE_EXP __PROGPLAT_CACHE_EXP__
-#endif
-
-#ifdef __COUNT_CPU_CYCLES__
-  #define COUNT_CPU_CYCLES
 #endif
 
 #endif // CONFIG_H

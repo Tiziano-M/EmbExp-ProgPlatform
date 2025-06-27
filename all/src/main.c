@@ -17,6 +17,11 @@ void reset_cache_experiment();
 void run_time_experiment();
 #endif
 
+#ifdef RUN_CYCLES
+void run_cycles_experiment();
+void reset_cache_experiment();
+#endif
+
 void experiment_complete_marker() {
   // infinite echo loop
   printf_echoloop();
@@ -28,7 +33,7 @@ int main()
   patch_binary();
 #endif
 
-#ifdef RUN_CACHE
+#if defined RUN_CACHE || defined RUN_CYCLES
   reset_cache_experiment();
 #endif
 
@@ -40,6 +45,8 @@ int main()
   run_cache_experiment();
 #elif defined RUN_TIME
   run_time_experiment();
+#elif defined RUN_CYCLES
+  run_cycles_experiment();
 #endif
 
   printf("Experiment complete.\n");
