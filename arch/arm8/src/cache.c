@@ -214,6 +214,63 @@ void get_cache_line_a72(cache_line *line, uint64_t set, uint64_t way) {
   return;
 }
 
+// Cortex-A76 TRM r4p1 - pages A6-80 and A6-86
+void get_cache_line_a76(cache_line *line, uint64_t set, uint64_t way) {
+  volatile uint64_t value;
+  BARRIER_DSB_ISB();
+
+  for (uint64_t  bank = 0; bank < 8; bank++) { 
+    value = 0;
+    value |= (0b11111111 & 0x09) << 24;
+    value |= (0b11 & way) << 18;
+    value |= (0b11111111 & set) << 6;
+    //value |= (0b111 & bank) << 3;
+    /* printf("Accessedg cache line value is %b\n", value); */
+    asm (/* Instead of LDR pseudo-instruction I directly pass the address to SYS instruction */
+	       "SYS #6, C15, C0, #0, %x[input_i]"
+	       :
+	       : [input_i] "r" (value)
+	       );
+    BARRIER_DSB_ISB();
+
+    // Reading data
+    asm (
+	       "MRS %x[result], S3_6_C15_C1_0"
+	       : [result] "=r" (value)
+	       :
+	       );
+    line->data[bank] = value;
+  }
+  
+  // get info
+  value = 0;
+  value |= (0b11111111 & 0x08) << 24;
+  value |= (0b11 & way) << 18;
+  value |= (0b11111111 & set) << 6;
+
+  asm (
+       "SYS #6, C15, C0, #0, %x[input_i]"
+       :
+       : [input_i] "r" (value)
+       );
+  BARRIER_DSB_ISB();
+  // Reading data
+  asm (
+       "MRS %x[result], S3_6_C15_C1_0"
+       : [result] "=r" (value)
+       :
+       );
+  line->r0 = value;
+
+  line->tag = (0x0FFFFFFF & (value >> 5)) << 12; // DR0[32:5] = PA[39:12]
+  line->tag |= (set << 6);
+
+  line->valid = ((0x3 & value) != 0); // mesi
+
+  BARRIER_DSB_ISB();
+
+  return;
+}
 
 uint64_t get_prefetching_conf() {
   uint64_t volatile value;
@@ -266,7 +323,7 @@ void save_cache_state(cache_state cache) {
     #elif defined(CORTEX_A72)
       get_cache_line_a72(&(cache[set][way]), set, way);
     #elif defined(CORTEX_A76)
-      #error cannot read cache state of A76 through EL3 software (rest of mmu/cache code also untested for rpi5)
+      get_cache_line_a76(&(cache[set][way]), set, way);
     #else
       #error unknown processor type
     #endif
