@@ -13,7 +13,7 @@
 #define __ALIGN(x) __attribute__ ((aligned (x)))
 #define PAGE_SIZE (4096)
 /* page table memory */
-uint64_t page_table_l1[4] __ALIGN(PAGE_SIZE);
+uint64_t page_table_l1[L1_TABLE_ENTRIES] __ALIGN(PAGE_SIZE);
 
 void reset_cache_experiment() {
   disable_mmu();
@@ -32,10 +32,17 @@ static void basic_mmu() {
   // AttrIdx=000 Device-nGnRnE.
   // The third entry is 1GB block from 0x80000000 to 0xBFFFFFFF.
   l1_set_translation(page_table_l1, 0x80000000, 0, 1);
+
+  // second cacheable alias for rpi3, but problem for rpi4 device memory
   //l1_set_translation(page_table_l1, 0xC0000000, 0, 1);
 
-  // TODO: dirty quick fix for rpi4, overwrites the last mapping, second cacheable alias
+#if defined(__PROGPLAT_BOARD__RPI4)
+  // TODO: dirty quick fix for rpi4 device memory
   l1_set_translation(page_table_l1, 0xC0000000, 0xC0000000, 0);
+#elif defined(__PROGPLAT_BOARD__RPI5)
+  // TODO: dirty quick fix for rpi5 device memory
+  l1_set_translation(page_table_l1, 0x1c00000000UL, 0x1c00000000UL, 0);
+#endif
 
   enable_mmu();
 }
