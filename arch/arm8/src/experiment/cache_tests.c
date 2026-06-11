@@ -13,7 +13,7 @@
 #define __ALIGN(x) __attribute__ ((aligned (x)))
 #define PAGE_SIZE (4096)
 /* page table memory */
-uint64_t page_table_l1[4] __ALIGN(PAGE_SIZE);
+uint64_t page_table_l1[L1_TABLE_ENTRIES] __ALIGN(PAGE_SIZE);
 
 void reset_cache_experiment() {
   disable_mmu();

@@ -12,8 +12,8 @@
  * Copyright (c) 2012 David Welch dwelch@dwelch.com
  */
 
-#ifndef _RPI4HW_H
-#define _RPI4HW_H
+#ifndef _RPI5HW_H
+#define _RPI5HW_H
 
 #include <stdint.h>
 
@@ -54,5 +54,5 @@ static inline void writel(uint64_t addr, uint32_t value)
 	__iowmb();
 }
 
-#endif // _RPI4HW_H
+#endif // _RPI5HW_H
 

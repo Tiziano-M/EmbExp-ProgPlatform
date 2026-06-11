@@ -1,8 +1,30 @@
 #include "mmu.h"
 
+#if L1_TABLE_ENTRIES == 128
+  #define TCR_T0SZ  27
+#elif L1_TABLE_ENTRIES == 4
+  #define TCR_T0SZ  32
+#else
+  #error "Unsupported L1_TABLE_ENTRIES value"
+#endif
+
+// PS field: physical address size
+#if defined(__PROGPLAT_BOARD__RPI5)
+  #define TCR_PS (2 << 16)
+#else
+  #define TCR_PS (0 << 16)
+#endif
+
+#define TCR_TG0   (0b00 << 14)  // 4KB granule
+#define TCR_SH0   (0b11 << 12)  // inner shareable
+#define TCR_ORGN0 (0b01 << 10)  // outer WB+WA
+#define TCR_IRGN0 (0b10 <<  8)  // inner WB+WA
+
+#define TCR_VAL (TCR_PS | TCR_TG0 | TCR_SH0 | TCR_ORGN0 | TCR_IRGN0 | TCR_T0SZ)
+
 void init_mmu() {
   // Initialize translation table control registers
-  unsigned int val = 0x3520;
+  unsigned int val = TCR_VAL;
   asm (
        "MSR TCR_EL3, %x[input_i]"
        :
