@@ -299,8 +299,8 @@ void get_cache_line_a76(cache_line *line, uint64_t set, uint64_t way) {
     value = 0;
     value |= (0b11111111 & 0x09) << 24;
     value |= (0b11 & way) << 18;
+    value |= (0b11 & bank) << 16;
     value |= (0b11111111 & set) << 6;
-    //value |= (0b111 & bank) << 3;
     /* printf("Accessedg cache line value is %b\n", value); */
     asm (/* Instead of LDR pseudo-instruction I directly pass the address to SYS instruction */
 	       "SYS #6, C15, C0, #0, %x[input_i]"
@@ -342,6 +342,13 @@ void get_cache_line_a76(cache_line *line, uint64_t set, uint64_t way) {
   line->tag |= (set << 6);
 
   line->valid = ((0x3 & value) != 0); // mesi
+
+  asm (
+       "MRS %x[result], S3_6_C15_C1_1"
+       : [result] "=r" (value)
+       :
+       );
+  line->r1 = value;
 
   BARRIER_DSB_ISB();
 
