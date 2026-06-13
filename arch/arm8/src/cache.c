@@ -219,7 +219,10 @@ void get_cache_line_a76(cache_line *line, uint64_t set, uint64_t way) {
   volatile uint64_t value;
   BARRIER_DSB_ISB();
 
+// Note: bank iterations likely should be 4, not 8 (same for get_cache_line_a72)
+// cache_line->data[] size may also need adjusting accordingly
   for (uint64_t  bank = 0; bank < 8; bank++) { 
+    // table A6-15
     value = 0;
     value |= (0b11111111 & 0x09) << 24;
     value |= (0b11 & way) << 18;
@@ -243,6 +246,7 @@ void get_cache_line_a76(cache_line *line, uint64_t set, uint64_t way) {
   }
   
   // get info
+  // table A6-14
   value = 0;
   value |= (0b11111111 & 0x08) << 24;
   value |= (0b11 & way) << 18;
